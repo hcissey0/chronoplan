@@ -64,6 +64,35 @@ export default function TimetableGrid({
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>(project.teachers[0]?.id || "");
   const [selectedRoomId, setSelectedRoomId] = useState<string>(project.rooms[0]?.id || "");
 
+  // Always resolve to a valid existing entity ID so single-option or newly-populated projects render immediately
+  const effectiveClassId = project.classes.some(c => c.id === selectedClassId)
+    ? selectedClassId
+    : (project.classes[0]?.id || "");
+  const effectiveTeacherId = project.teachers.some(t => t.id === selectedTeacherId)
+    ? selectedTeacherId
+    : (project.teachers[0]?.id || "");
+  const effectiveRoomId = project.rooms.some(r => r.id === selectedRoomId)
+    ? selectedRoomId
+    : (project.rooms[0]?.id || "");
+
+  useEffect(() => {
+    if (effectiveClassId !== selectedClassId) {
+      setSelectedClassId(effectiveClassId);
+    }
+  }, [effectiveClassId, selectedClassId]);
+
+  useEffect(() => {
+    if (effectiveTeacherId !== selectedTeacherId) {
+      setSelectedTeacherId(effectiveTeacherId);
+    }
+  }, [effectiveTeacherId, selectedTeacherId]);
+
+  useEffect(() => {
+    if (effectiveRoomId !== selectedRoomId) {
+      setSelectedRoomId(effectiveRoomId);
+    }
+  }, [effectiveRoomId, selectedRoomId]);
+
   // Interactive Quick Assign Popover/Modal State
   const [activeCell, setActiveCell] = useState<{ day: string; periodId: string } | null>(null);
 
@@ -341,22 +370,22 @@ export default function TimetableGrid({
 
   // Get active entity id
   const getActiveEntityId = () => {
-    if (viewType === "class") return selectedClassId;
-    if (viewType === "teacher") return selectedTeacherId;
-    return selectedRoomId;
+    if (viewType === "class") return effectiveClassId;
+    if (viewType === "teacher") return effectiveTeacherId;
+    return effectiveRoomId;
   };
 
   const activeEntityId = getActiveEntityId();
-  const selectedTeacher = project.teachers.find(t => t.id === selectedTeacherId);
+  const selectedTeacher = project.teachers.find(t => t.id === effectiveTeacherId);
 
   // Filter lessons belonging to the currently selected view/entity
   const getFilteredLessons = () => {
     return project.lessons.filter(l => {
       if (viewType === "class") {
-        return l.classId === selectedClassId || (l.jointClassIds || []).includes(selectedClassId);
+        return !!effectiveClassId && (l.classId === effectiveClassId || (l.jointClassIds || []).includes(effectiveClassId));
       }
-      if (viewType === "teacher") return l.teacherId === selectedTeacherId;
-      if (viewType === "room") return l.roomId === selectedRoomId;
+      if (viewType === "teacher") return !!effectiveTeacherId && l.teacherId === effectiveTeacherId;
+      if (viewType === "room") return !!effectiveRoomId && l.roomId === effectiveRoomId;
       return false;
     });
   };
@@ -369,11 +398,11 @@ export default function TimetableGrid({
 
   const getActiveEntityName = () => {
     if (viewType === "class") {
-      return classMap.get(selectedClassId)?.name || "class";
+      return classMap.get(effectiveClassId)?.name || "class";
     } else if (viewType === "teacher") {
-      return teacherMap.get(selectedTeacherId)?.name || "teacher";
+      return teacherMap.get(effectiveTeacherId)?.name || "teacher";
     } else {
-      return roomMap.get(selectedRoomId)?.name || "room";
+      return roomMap.get(effectiveRoomId)?.name || "room";
     }
   };
 
@@ -430,24 +459,24 @@ export default function TimetableGrid({
       // Scenario A: Dragging from Unassigned Lesson Pool
       if (dragData.allocationId) {
         // Validation: If viewing a specific Class, the lesson being dropped must match this class or its joint classes!
-        const hasMatchingClass = dragData.classId === selectedClassId || (dragData.jointClassIds || []).includes(selectedClassId);
+        const hasMatchingClass = dragData.classId === effectiveClassId || (dragData.jointClassIds || []).includes(effectiveClassId);
         if (viewType === "class" && !hasMatchingClass) {
           setAlertModal({
-            message: lang === "ar" ? "يمكنك فقط سحب حصة مخصصة للفصل المحدد حالياً." : `You can only drop lessons for ${classMap.get(selectedClassId)?.name} when in Class view.`
+            message: lang === "ar" ? "يمكنك فقط سحب حصة مخصصة للفصل المحدد حالياً." : `You can only drop lessons for ${classMap.get(effectiveClassId)?.name} when in Class view.`
           });
           return;
         }
         // Validation: If viewing a Teacher, lesson must match this teacher!
-        if (viewType === "teacher" && dragData.teacherId !== selectedTeacherId) {
+        if (viewType === "teacher" && dragData.teacherId !== effectiveTeacherId) {
           setAlertModal({
-            message: lang === "ar" ? "يمكنك فقط سحب حصة مخصصة للمعلم المحدد حالياً." : `You can only drop lessons for ${teacherMap.get(selectedTeacherId)?.name} when in Teacher view.`
+            message: lang === "ar" ? "يمكنك فقط سحب حصة مخصصة للمعلم المحدد حالياً." : `You can only drop lessons for ${teacherMap.get(effectiveTeacherId)?.name} when in Teacher view.`
           });
           return;
         }
         // Validation: If viewing a Room, lesson must match this room!
-        if (viewType === "room" && dragData.roomId !== selectedRoomId) {
+        if (viewType === "room" && dragData.roomId !== effectiveRoomId) {
           setAlertModal({
-            message: lang === "ar" ? "يمكنك فقط سحب حصة مخصصة للقاعة المحددة حالياً." : `You can only drop lessons for ${roomMap.get(selectedRoomId)?.name} when in Room view.`
+            message: lang === "ar" ? "يمكنك فقط سحب حصة مخصصة للقاعة المحددة حالياً." : `You can only drop lessons for ${roomMap.get(effectiveRoomId)?.name} when in Room view.`
           });
           return;
         }
@@ -533,10 +562,10 @@ export default function TimetableGrid({
   // -------------------------------------------------------------
   const getEligibleUnassignedAllocationsForCell = (day: string, periodId: string) => {
     return project.allocations.filter(alloc => {
-      const hasMatchingClass = alloc.classId === selectedClassId || (alloc.jointClassIds || []).includes(selectedClassId);
+      const hasMatchingClass = alloc.classId === effectiveClassId || (alloc.jointClassIds || []).includes(effectiveClassId);
       if (viewType === "class" && !hasMatchingClass) return false;
-      if (viewType === "teacher" && alloc.teacherId !== selectedTeacherId) return false;
-      if (viewType === "room" && alloc.roomId !== selectedRoomId) return false;
+      if (viewType === "teacher" && alloc.teacherId !== effectiveTeacherId) return false;
+      if (viewType === "room" && alloc.roomId !== effectiveRoomId) return false;
 
       const placedCount = project.lessons.filter(
         l => l.classId === alloc.classId && 
@@ -616,31 +645,39 @@ export default function TimetableGrid({
             {viewType === "class" && (
               <select
                 className="text-xs font-bold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-900 dark:text-zinc-100 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none cursor-pointer"
-                value={selectedClassId}
+                value={effectiveClassId}
                 onChange={e => setSelectedClassId(e.target.value)}
               >
-                {project.classes.map(c => (
-                  <option key={c.id} value={c.id} className="dark:bg-zinc-900 dark:text-white font-medium">{c.name}</option>
-                ))}
+                {project.classes.length === 0 ? (
+                  <option value="">{lang === "ar" ? "-- لا توجد فصول بعد --" : "-- No Classes Setup --"}</option>
+                ) : (
+                  project.classes.map(c => (
+                    <option key={c.id} value={c.id} className="dark:bg-zinc-900 dark:text-white font-medium">{c.name}</option>
+                  ))
+                )}
               </select>
             )}
 
             {viewType === "teacher" && (
               <select
                 className="text-xs font-bold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-900 dark:text-zinc-100 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none cursor-pointer"
-                value={selectedTeacherId}
+                value={effectiveTeacherId}
                 onChange={e => setSelectedTeacherId(e.target.value)}
               >
-                {project.teachers.map(t => (
-                  <option key={t.id} value={t.id} className="dark:bg-zinc-900 dark:text-white font-medium">{t.name}</option>
-                ))}
+                {project.teachers.length === 0 ? (
+                  <option value="">{lang === "ar" ? "-- لا يوجد معلمون بعد --" : "-- No Teachers Setup --"}</option>
+                ) : (
+                  project.teachers.map(t => (
+                    <option key={t.id} value={t.id} className="dark:bg-zinc-900 dark:text-white font-medium">{t.name}</option>
+                  ))
+                )}
               </select>
             )}
 
             {viewType === "room" && (
               <select
                 className="text-xs font-bold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-900 dark:text-zinc-100 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none cursor-pointer"
-                value={selectedRoomId}
+                value={effectiveRoomId}
                 onChange={e => setSelectedRoomId(e.target.value)}
               >
                 {project.rooms.length === 0 ? (
@@ -775,9 +812,9 @@ export default function TimetableGrid({
               </h2>
               <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mt-0.5 flex items-center gap-2">
                 <span>
-                  {viewType === "class" && `${t.classes}: ${classMap.get(selectedClassId)?.name || ""}`}
-                  {viewType === "teacher" && `${t.teachers}: ${teacherMap.get(selectedTeacherId)?.name || ""}`}
-                  {viewType === "room" && `${t.rooms}: ${roomMap.get(selectedRoomId)?.name || ""}`}
+                  {viewType === "class" && `${t.classes}: ${classMap.get(effectiveClassId)?.name || ""}`}
+                  {viewType === "teacher" && `${t.teachers}: ${teacherMap.get(effectiveTeacherId)?.name || ""}`}
+                  {viewType === "room" && `${t.rooms}: ${roomMap.get(effectiveRoomId)?.name || ""}`}
                 </span>
                 <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">·</span>
                 <span className="tabular-nums font-mono text-[11px]">
@@ -1142,7 +1179,7 @@ export default function TimetableGrid({
                                           {viewType === "class" ? (
                                             (() => {
                                               const allClassIds = [lesson.classId, ...(lesson.jointClassIds || [])];
-                                              const otherClassIds = allClassIds.filter(id => id !== selectedClassId);
+                                              const otherClassIds = allClassIds.filter(id => id !== effectiveClassId);
                                               return showJointBadge && otherClassIds.length > 0 ? (
                                                 <span className={`text-emerald-700 dark:text-emerald-400 ${fieldTypography.class.bold ? "font-extrabold" : "font-bold"}`}>
                                                   {lang === "ar" ? "مشترك: " : "Joint: "}
