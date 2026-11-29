@@ -1,0 +1,116 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Outfit", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Custom Scrollbars for clean spacious feel */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(5, 150, 105, 0.45);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.18);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.4);
+}
+
+/* Custom print media styles to make browser save-as-PDF breathtaking */
+@media print {
+  /* Hide all dashboard-clutter elements */
+  #dashboard-header, 
+  #dashboard_sidebar, 
+  #conflicts_panel, 
+  .print-hide,
+  button, 
+  select,
+  input,
+  form,
+  .p-4.border-b,
+  [draggable="true"] button {
+    display: none !important;
+  }
+
+  /* Reset main layouts to utilize absolute full horizontal print area */
+  body, html, #root, #main_layout_root, #dashboard_grid_container {
+    background: #ffffff !important;
+    color: #000000 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  #timetable_grid_container {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  /* Enforce borders, disable soft container shadows, maximize spacing in grid */
+  .bg-white {
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .grid {
+    display: grid !important;
+  }
+
+  .border-r, .border-b, .border, .divide-y > * {
+    border-color: #64748b !important; /* darker borders for paper print crispness */
+  }
+
+  /* Force background colors to print on browsers (Webkit/Blink & Firefox standard) */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Custom print heading insertion so they know what document they printed */
+  #timetable_grid_container::before {
+    content: "ACADEMIC TIMETABLE REPORT";
+    display: block;
+    text-align: center;
+    font-size: 20px;
+    font-weight: bold;
+    color: #064e3b;
+    margin-bottom: 5px;
+    font-family: "Plus Jakarta Sans", sans-serif;
+  }
+
+  #timetable_grid_container::after {
+    content: "Generated via Timetable Generator Dashboard on " attr(data-date);
+    display: block;
+    text-align: center;
+    font-size: 10px;
+    color: #64748b;
+    margin-top: 20px;
+  }
+}
+
+

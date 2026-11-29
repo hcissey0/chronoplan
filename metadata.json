@@ -1,0 +1,6 @@
+{
+  "name": "ChronoPlan",
+  "description": "An interactive, drag-and-drop timetable generator with multi-project workspaces, automatic conflict detection, individual teacher schedules, AI-powered schedule optimization, and high-quality PDF/Word document exports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
